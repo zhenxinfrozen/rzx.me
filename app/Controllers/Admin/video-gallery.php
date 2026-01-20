@@ -76,7 +76,7 @@ $page_title = '🎬 Video Gallery 管理';
 $page_subtitle = '管理视频分组与文件';
 $_GET['page'] = 'video-gallery';
 
-require_once __DIR__ . '/../index.php';
+// 控制器逻辑完成，返回给 AdminIndexController 渲染视图
 
 /**
  * 处理表单提交
