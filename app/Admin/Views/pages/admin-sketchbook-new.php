@@ -370,13 +370,6 @@ $totalCategories = count($categoryData);
 </div>
 <?php endif; ?>
 
-<!-- 版本提示 -->
-<div class="alert alert-info alert-dismissible fade show">
-    <i data-feather="info"></i>
-    <strong>新版本 v2.5.5</strong> - ✓ 修复拖拽排序 ✓ 增强调试日志 ✓ 开发者工具(F12)查看。
-    <a href="/admin?page=sketchbook" class="alert-link">返回旧版本</a>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- 三栏布局 -->
 <div class="admin-three-column">
@@ -615,6 +608,16 @@ $totalCategories = count($categoryData);
 
     </div>
 
+</div>
+
+
+
+<!-- 版本提示 -->
+<div class="alert alert-info alert-dismissible fade show">
+    <i data-feather="info"></i>
+    <strong>新版本 v2.5.5</strong> - ✓ 修复拖拽排序 ✓ 增强调试日志 ✓ 开发者工具(F12)查看。
+    <a href="/admin?page=sketchbook" class="alert-link">返回旧版本</a>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 
 <!-- 引入新组件 JS -->
