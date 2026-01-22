@@ -1,26 +1,75 @@
-﻿<?php
+<?php
 /**
- * Single-Works (Galleries) 管理页面 - 新版本
+ * Galleries 画廊管理页面 - 新版本
  * 使用标准化组件和三栏布局
  *
- * @version 1.0.0
+ * @version 2.5.6
  * @date 2026-01-22
  *
- * v1.0.0 更新日志:
- * - 基于 single-works-new v2.5.5 模板创建
- * - 适配 Single Works 单图作品展示功能
- * - 数据存储：app/storage/data/single-works-sort.json
- * - 图片路径：public/assets/images/single-works/
- * - 统一架构：三栏布局 + 组件化设计
+ * v2.5.6 更新日志:
+ * - 统一：feather icons初始化逻辑，使用window.addEventListener('load')和setTimeout
+ * - 统一：与drafts-new保持一致的架构标准
+ * - 统一：CSS版本号改为v=1.0.0（与组件库同步）
+ *
+ * v2.5.5 更新日志:
+ * - 修复：拖拽排序数据格式错误（order是对象数组而非DOM元素数组）
+ * - 增强：添加详细的调试日志输出
+ *
+ * v2.5.4 更新日志:
+ * - 修复：移动列表排序功能（添加save_category_order API）
+ * - 修复：前端调用改为使用fetch+JSON格式
+ * - 数据存储：app/storage/data/galleries-sort.json
+ *
+ * v2.5.3 更新日志:
+ * - 优化：缩略图删除按钮移到右上角
+ * - 优化：当前缩略图只长驻显示星标，hover后显示所有按钮
+ * - 修复：星标活跃状态使用深色背景(#ff9800)，避免与黄色图标重复
+ * - 优化：删除重复的提示文字，保留JS动态生成的那行
+ *
+ * v2.5.2 更新日志:
+ * - 修复：设置缩略图功能（增强错误处理和日志）
+ * - 优化：CSS样式，操作按钮移到右上角竖直排列
+ * - 移除：移动按钮（拖拽功能已满足需求）
+ * - 改进：当前缩略图始终显示星标，hover时显示其他操作
+ *
+ * v2.5.1 更新日志:
+ * - 修复：缩略图扩展名不匹配问题（动态查找任意格式的缩略图文件）
+ * - 改进：getCategoryThumbnailInfo 函数现在会验证配置中的缩略图是否存在
+ * - 改进：如果配置的缩略图文件不存在，自动查找同名但不同扩展名的文件
+ *
+ * v2.5.0 更新日志:
+ * - 修复：显示名称参数名称错误(display_name → displayName)，现在能正确保存
+ * - 新增：文件夹重命名功能，支持修改category文件夹名
+ * - 新增：后端自动处理文件夹重命名和配置更新
+ * - 改进：前端验证文件夹名格式（仅允许英文、数字、下划线和短横线）
  */
 
-$page_title = $page_title ?? '🛠️ Single-Works 管理 (新版)';
-$page_subtitle = $page_subtitle ?? '管理 Single-Works 页面作品与图片 - 使用新组件';
+$page_title = $page_title ?? '�️ Galleries 画廊管理';
+$page_subtitle = $page_subtitle ?? '管理前台 galleries 页面显示的画廊集合';
 $_GET['page'] = $_GET['page'] ?? 'galleries-new';
+
+// 加载 GalleryManager
+require_once __DIR__ . '/../../../Utils/GalleryManager.php';
+$galleryManager = new GalleryManager();
 
 // 加载数据
 if (!isset($categoryData)) {
-    require_once __DIR__ . '/../../Controllers/single-works-data.php';
+    $galleries = $galleryManager->scanGalleries();
+    $categoryData = [];
+    foreach ($galleries as $gallery) {
+        $categoryData[] = [
+            'id' => $gallery['name'],
+            'display_name' => $gallery['display_name'],
+            'description' => $gallery['description'],
+            'thumbnail' => $gallery['icon_default'] ?? '/assets/images/404.jpg',
+            'first_image_thumb' => $gallery['icon_default'],
+            'image_count' => $gallery['image_count'],
+            'position' => $gallery['position'],
+        ];
+    }
+    usort($categoryData, function($a, $b) {
+        return $a['position'] - $b['position'];
+    });
 }
 
 $categoryData = $categoryData ?? [];
@@ -346,19 +395,18 @@ $totalCategories = count($categoryData);
 <?php endif; ?>
 
 
-
 <!-- 三栏布局 -->
 <div class="admin-three-column">
 
-    <!-- 左栏：作品分类列表 -->
+    <!-- 左栏：画廊列表 -->
     <div class="admin-left-panel">
         <div class="card shadow-sm">
             <div class="card-header bg-success text-white position-relative">
                 <h6 class="card-title mb-0">
                     <i data-feather="list" class="me-2"></i>
-                    作品分类顺序
+                    画廊顺序
                 </h6>
-                <button type="button" class="add-category-btn" onclick="showAddPanel()" title="添加新作品分类">+</button>
+                <button type="button" class="add-category-btn" onclick="showAddPanel()" title="添加新画廊">+</button>
             </div>
             <div class="card-body">
                 <ul class="admin-category-list list-unstyled mb-0" id="categoryList">
@@ -405,23 +453,23 @@ $totalCategories = count($categoryData);
             <div class="card-header bg-primary text-white">
                 <h6 class="card-title mb-0">
                     <i data-feather="edit-3" class="me-2" id="edit-icon"></i>
-                    <span id="edit-title">编辑作品分类</span>
+                    <span id="edit-title">编辑画廊</span>
                 </h6>
-                <small id="edit-status" class="opacity-75">选择左侧作品分类进行编辑</small>
+                <small id="edit-status" class="opacity-75">选择左侧画廊进行编辑</small>
             </div>
             <div class="card-body">
 
                 <!-- 占位符 -->
                 <div id="edit-placeholder" class="admin-edit-placeholder">
                     <i data-feather="arrow-left" style="width: 48px; height: 48px;"></i>
-                    <p class="mt-3">点击左侧作品分类开始编辑</p>
+                    <p class="mt-3">点击左侧画廊开始编辑</p>
                 </div>
 
                 <!-- 添加面板 -->
                 <div id="add-panel" style="display: none;">
                     <div class="mb-3">
-                        <label class="form-label">新作品分类名称</label>
-                        <input type="text" id="new-category-name" class="form-control" placeholder="输入作品分类名称（英文）">
+                        <label class="form-label">新画廊名称</label>
+                        <input type="text" id="new-category-name" class="form-control" placeholder="输入画廊名称（英文）">
                     </div>
                     <div class="row mb-3">
                         <div class="col-6">
@@ -443,7 +491,7 @@ $totalCategories = count($categoryData);
 
                     <div class="d-flex gap-2">
                         <button type="button" class="admin-btn admin-btn-success" onclick="createCategory()">
-                            <i data-feather="plus"></i>创建作品分类
+                            <i data-feather="plus"></i>创建画廊
                         </button>
                         <button type="button" class="admin-btn admin-btn-secondary" onclick="cancelAdd()">
                             <i data-feather="x"></i>取消
@@ -534,7 +582,7 @@ $totalCategories = count($categoryData);
             <div class="card-body">
                 <div class="admin-stat-card">
                     <h3><?= $totalCategories ?></h3>
-                    <p>作品分类总数</p>
+                    <p>画廊总数</p>
                 </div>
 
                 <div class="admin-stat-card" style="background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);">
@@ -587,11 +635,12 @@ $totalCategories = count($categoryData);
 </div>
 
 
+
 <!-- 版本提示 -->
 <div class="alert alert-info alert-dismissible fade show">
     <i data-feather="info"></i>
-    <strong>新版本 v1.0.0</strong> - ✓ 三栏布局 ✓ 组件化设计 ✓ 拖拽排序 ✓ 图片管理。
-    <a href="/admin?page=single-works" class="alert-link">返回旧版本</a>
+    <strong>新版本 v2.5.5</strong> - ✓ 修复拖拽排序 ✓ 增强调试日志 ✓ 开发者工具(F12)查看。
+    <a href="/admin?page=Galleries" class="alert-link">返回旧版本</a>
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 
@@ -602,7 +651,7 @@ $totalCategories = count($categoryData);
 
 <script>
 // 全局变量
-const controllerUrl = '/admin/ajax?controller=single-works';
+const controllerUrl = '/admin/ajax?controller=galleries';
 const existingMeta = <?= json_encode($categoryData, JSON_UNESCAPED_UNICODE) ?>;
 
 // 当前编辑的分类
@@ -633,8 +682,8 @@ function showAddPanel() {
     document.getElementById('edit-panel').style.display = 'none';
     document.getElementById('add-panel').style.display = 'block';
 
-    document.getElementById('edit-title').textContent = '添加新作品分类';
-    document.getElementById('edit-status').textContent = '创建新的作品分类';
+    document.getElementById('edit-title').textContent = '添加新画廊';
+    document.getElementById('edit-status').textContent = '创建新的画廊';
 
     // 清空输入
     document.getElementById('new-category-name').value = '';
@@ -647,8 +696,8 @@ function cancelAdd() {
     document.getElementById('add-panel').style.display = 'none';
     document.getElementById('edit-placeholder').style.display = 'flex';
 
-    document.getElementById('edit-title').textContent = '编辑作品分类';
-    document.getElementById('edit-status').textContent = '选择左侧作品分类进行编辑';
+    document.getElementById('edit-title').textContent = '编辑画廊';
+    document.getElementById('edit-status').textContent = '选择左侧画廊进行编辑';
 }
 
 // 编辑分类
@@ -678,8 +727,8 @@ function editCategory(categoryId) {
     document.getElementById('edit-display-name').value = displayName;
     document.getElementById('edit-folder-name').value = categoryId;
 
-    // 使用旧版本的API端点加载图片
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    // 使用通用 media-manager 控制器
+    const controllerUrl = '/admin/ajax?controller=media-manager&module=galleries';
 
     // 先加载缩略图列表
     fetch(`${controllerUrl}&ajax=thumbnails&category=${encodeURIComponent(categoryId)}`)
@@ -803,10 +852,12 @@ function initImageManager(images, currentThumbnail) {
 
     container.appendChild(grid);
 
-    // 重新激活Feather图标
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 重新激活Feather图标 - 延迟执行确保DOM更新完成
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 
     // 初始化图片拖拽排序
     if (images.length > 1) {
@@ -822,10 +873,12 @@ function initImageManager(images, currentThumbnail) {
         }, 100);
     }
 
-    // 刷新 feather icons
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 刷新 feather icons - 延迟执行
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 }
 
 // 选择图片
@@ -844,7 +897,7 @@ function selectImages() {
 // 上传图片
 function uploadImages(files) {
     if (!currentCategory) {
-        AdminUtils.showMessage('请先选择一个作品分类', 'warning');
+        AdminUtils.showMessage('请先选择一个画廊', 'warning');
         return;
     }
 
@@ -857,7 +910,7 @@ function uploadImages(files) {
     const totalSize = (Array.from(files).reduce((sum, file) => sum + file.size, 0) / (1024 * 1024)).toFixed(1);
     AdminUtils.showMessage(`正在上传 ${files.length} 张图片 (${totalSize}MB)...`, 'info');
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=media-manager&module=galleries';
 
     fetch(`${controllerUrl}&ajax=upload_images`, {
         method: 'POST',
@@ -908,7 +961,7 @@ function setThumbnail(imageName, thumbName) {
 
     console.log('设置缩略图:', { category: currentCategory, image: imageName, thumb: thumbName });
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=galleries';
 
     // 使用旧版本的 API - 注意参数名是 thumb 不是 thumb_name
     fetch(`${controllerUrl}&ajax=set_thumbnail`, {
@@ -984,7 +1037,7 @@ function deleteImage(imageName) {
         return;
     }
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=galleries';
 
     fetch(`${controllerUrl}&ajax=delete_image`, {
         method: 'POST',
@@ -1033,7 +1086,7 @@ function updateImageCount(categoryId) {
 function saveImageOrder(orderData) {
     if (!currentCategory) return;
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=galleries';
 
     // 将对象数组转换为字符串数组（按顺序排列的图片名）
     const imageOrder = Array.isArray(orderData)
@@ -1068,7 +1121,7 @@ function saveOrder(order) {
     console.log('==== saveOrder被调用 ====');
     console.log('接收到的order:', order);
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=galleries';
 
     // order 是对象数组 [{id: 'xxx', position: 1}, ...]
     // 提取所有的 id 并组成逗号分隔的字符串
@@ -1112,7 +1165,7 @@ function createCategory() {
     const description = document.getElementById('new-description').value.trim();
 
     if (!name) {
-        AdminUtils.showMessage('请输入作品分类名称', 'warning');
+        AdminUtils.showMessage('请输入画廊名称', 'warning');
         return;
     }
 
@@ -1136,13 +1189,13 @@ function saveCategory() {
     const willRename = folderName && folderName !== currentCategory;
     const confirmMsg = willRename
         ? `确定要保存并将文件夹从 "${currentCategory}" 重命名为 "${folderName}" 吗？`
-        : `确定要保存对作品分类 "${currentCategory}" 的修改吗？`;
+        : `确定要保存对画廊 "${currentCategory}" 的修改吗？`;
 
     if (!confirm(confirmMsg)) {
         return;
     }
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=galleries';
 
     // 使用驼峰式参数名（与后端一致）
     fetch(`${controllerUrl}&ajax=save_category`, {
@@ -1158,7 +1211,7 @@ function saveCategory() {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            AdminUtils.showMessage('作品分类信息已保存', 'success');
+            AdminUtils.showMessage('画廊信息已保存', 'success');
 
             // 如果重命名了文件夹
             if (data.renamed && data.newCategory) {
@@ -1234,11 +1287,11 @@ function getCurrentCategoryOrder() {
 function deleteCategory() {
     if (!currentCategory) return;
 
-    if (!confirm(`确定要删除作品分类 "${currentCategory}" 吗？\n这将删除该作品分类下的所有图片文件。`)) {
+    if (!confirm(`确定要删除画廊 "${currentCategory}" 吗？\n这将删除该画廊下的所有图片文件。`)) {
         return;
     }
 
-    const controllerUrl = '/admin/ajax?controller=single-works';
+    const controllerUrl = '/admin/ajax?controller=media-manager&module=galleries';
 
     fetch(`${controllerUrl}&ajax=delete_category`, {
         method: 'POST',
@@ -1259,7 +1312,7 @@ function deleteCategory() {
             document.getElementById('edit-placeholder').style.display = 'flex';
             currentCategory = null;
 
-            AdminUtils.showMessage('作品分类已删除', 'success');
+            AdminUtils.showMessage('画廊已删除', 'success');
 
             // 更新统计
             updateTotalCount();
@@ -1318,7 +1371,7 @@ function handleThumbnailUpload(event) {
     AdminUtils.showMessage('正在上传缩略图...', 'info');
 
     // 上传到服务器
-    fetch('/admin/ajax?controller=single-works&ajax=upload_thumbnail', {
+    fetch('/admin/ajax?controller=galleries&ajax=upload_thumbnail', {
         method: 'POST',
         body: formData
     })
@@ -1345,10 +1398,12 @@ function handleThumbnailUpload(event) {
                 listItem.src = data.thumbnail_url + '?t=' + Date.now();
             }
 
-            // 重新激活feather图标
-            if (typeof feather !== 'undefined') {
-                feather.replace();
-            }
+            // 重新激活feather图标 - 延迟执行
+            setTimeout(function() {
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
+            }, 50);
         } else {
             AdminUtils.showMessage(data.message || '上传失败', 'error');
         }
@@ -1368,7 +1423,7 @@ function removeThumbnail() {
 
     if (!confirm('确定要移除当前缩略图吗？')) return;
 
-    fetch('/admin/ajax?controller=single-works&ajax=remove_thumbnail', {
+    fetch('/admin/ajax?controller=galleries&ajax=remove_thumbnail', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category: currentCategory })
@@ -1439,10 +1494,12 @@ function loadCategoryThumbnail(categoryId) {
         if (deleteBtn) deleteBtn.style.display = 'none';
     }
 
-    // 重新激活feather图标
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 重新激活feather图标 - 延迟执行
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 }
 
 // 统计图片总数
@@ -1452,15 +1509,20 @@ totalImages += <?= (int) $cat['image_count'] ?>;
 <?php endforeach; ?>
 document.getElementById('total-images').textContent = totalImages;
 
-// 初始化 feather icons
-if (typeof feather !== 'undefined') {
-    feather.replace();
-}
+// 初始化 feather icons - 延迟到页面完全加载后
+window.addEventListener('load', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+        console.log('✓ Feather icons 已初始化');
+    } else {
+        console.warn('⚠ Feather icons 库未加载');
+    }
+});
 
-// 调试信息 - 版本 2.5.5
-console.log('single-works 管理页面 v2.5.5 已加载');
-console.log('- ✓ 修复：拖拽排序数据格式问题');
-console.log('- ✓ 调试：添加详细日志输出');
+// 调试信息 - 版本 2.5.6
+console.log('Galleries 画廊管理页面 v2.5.6 已加载');
+console.log('- ✓ 统一：feather icons初始化架构');
+console.log('- ✓ 统一：与drafts-new保持一致的标准');
 console.log('AdminDragSort:', typeof AdminDragSort !== 'undefined' ? '✓ 已加载' : '✗ 未加载');
 console.log('AdminUtils:', typeof AdminUtils !== 'undefined' ? '✓ 已加载' : '✗ 未加载');
 </script>
