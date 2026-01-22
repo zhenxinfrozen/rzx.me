@@ -3,8 +3,13 @@
  * Sketchbook 管理页面 - 新版本
  * 使用标准化组件和三栏布局
  *
- * @version 2.5.5
+ * @version 2.5.6
  * @date 2026-01-22
+ *
+ * v2.5.6 更新日志:
+ * - 统一：feather icons初始化逻辑，使用window.addEventListener('load')和setTimeout
+ * - 统一：与drafts-new保持一致的架构标准
+ * - 统一：CSS版本号改为v=1.0.0（与组件库同步）
  *
  * v2.5.5 更新日志:
  * - 修复：拖拽排序数据格式错误（order是对象数组而非DOM元素数组）
@@ -61,9 +66,9 @@ $totalCategories = count($categoryData);
 ?>
 
 <!-- 引入新组件样式 -->
-<link rel="stylesheet" href="/assets/admin/css/admin-common.css?v=2.5.5">
-<link rel="stylesheet" href="/assets/admin/css/admin-three-column.css?v=2.5.5">
-<link rel="stylesheet" href="/assets/admin/css/admin-image-manager.css?v=2.5.5">
+<link rel="stylesheet" href="/assets/admin/css/admin-common.css?v=1.0.0">
+<link rel="stylesheet" href="/assets/admin/css/admin-three-column.css?v=1.0.0">
+<link rel="stylesheet" href="/assets/admin/css/admin-image-manager.css?v=1.0.0">
 
 <!-- 自定义样式（覆盖和补充） -->
 <style>
@@ -828,10 +833,12 @@ function initImageManager(images, currentThumbnail) {
 
     container.appendChild(grid);
 
-    // 重新激活Feather图标
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 重新激活Feather图标 - 延迟执行确保DOM更新完成
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 
     // 初始化图片拖拽排序
     if (images.length > 1) {
@@ -847,10 +854,12 @@ function initImageManager(images, currentThumbnail) {
         }, 100);
     }
 
-    // 刷新 feather icons
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 刷新 feather icons - 延迟执行
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 }
 
 // 选择图片
@@ -1370,10 +1379,12 @@ function handleThumbnailUpload(event) {
                 listItem.src = data.thumbnail_url + '?t=' + Date.now();
             }
 
-            // 重新激活feather图标
-            if (typeof feather !== 'undefined') {
-                feather.replace();
-            }
+            // 重新激活feather图标 - 延迟执行
+            setTimeout(function() {
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
+            }, 50);
         } else {
             AdminUtils.showMessage(data.message || '上传失败', 'error');
         }
@@ -1464,10 +1475,12 @@ function loadCategoryThumbnail(categoryId) {
         if (deleteBtn) deleteBtn.style.display = 'none';
     }
 
-    // 重新激活feather图标
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
+    // 重新激活feather图标 - 延迟执行
+    setTimeout(function() {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 50);
 }
 
 // 统计图片总数
@@ -1477,15 +1490,20 @@ totalImages += <?= (int) $cat['image_count'] ?>;
 <?php endforeach; ?>
 document.getElementById('total-images').textContent = totalImages;
 
-// 初始化 feather icons
-if (typeof feather !== 'undefined') {
-    feather.replace();
-}
+// 初始化 feather icons - 延迟到页面完全加载后
+window.addEventListener('load', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+        console.log('✓ Feather icons 已初始化');
+    } else {
+        console.warn('⚠ Feather icons 库未加载');
+    }
+});
 
-// 调试信息 - 版本 2.5.5
-console.log('Sketchbook 管理页面 v2.5.5 已加载');
-console.log('- ✓ 修复：拖拽排序数据格式问题');
-console.log('- ✓ 调试：添加详细日志输出');
+// 调试信息 - 版本 2.5.6
+console.log('Sketchbook 管理页面 v2.5.6 已加载');
+console.log('- ✓ 统一：feather icons初始化架构');
+console.log('- ✓ 统一：与drafts-new保持一致的标准');
 console.log('AdminDragSort:', typeof AdminDragSort !== 'undefined' ? '✓ 已加载' : '✗ 未加载');
 console.log('AdminUtils:', typeof AdminUtils !== 'undefined' ? '✓ 已加载' : '✗ 未加载');
 </script>

@@ -37,7 +37,7 @@ if ($ajaxAction) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     handleVideoGalleryFormSubmission($configPath);
-    header('Location: ' . ($_SERVER['REQUEST_URI'] ?? './video-gallery.php'));
+    header('Location: ' . ($_SERVER['REQUEST_URI'] ?? '/admin?page=videos'));
     exit;
 }
 
@@ -72,9 +72,9 @@ foreach ($orderedCategories as $index => $category) {
 $flashMessage = $_SESSION['video_gallery_flash'] ?? null;
 unset($_SESSION['video_gallery_flash']);
 
-$page_title = '🎬 Video Gallery 管理';
+$page_title = '🎬 Videos 管理';
 $page_subtitle = '管理视频分组与文件';
-$_GET['page'] = 'video-gallery';
+$_GET['page'] = 'videos';
 
 // 控制器逻辑完成，返回给 AdminIndexController 渲染视图
 

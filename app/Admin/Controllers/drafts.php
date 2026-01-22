@@ -1,7 +1,7 @@
-<?php
+﻿<?php
 /**
- * Single-Works 管理控制器
- * 负责 single-works 页面分组排序、图片管理及相关 AJAX 操作
+ * Drafts 管理控制器
+ * 负责 Drafts 页面分组排序、图片管理及相关 AJAX 操作
  */
 
 define('ADMIN_ACCESS', true);
@@ -14,26 +14,26 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $ajaxAction = $_GET['ajax'] ?? ($_POST['ajax_action'] ?? null);
-$configPath = __DIR__ . '/../../storage/data/single-works-sort.json';
-$imagesRoot = __DIR__ . '/../../../public/assets/images/single-works';
+$configPath = __DIR__ . '/../../storage/data/drafts-sort.json';
+$imagesRoot = __DIR__ . '/../../../public/assets/images/drafts';
 $trashRoot = __DIR__ . '/../../../public/assets/images/trash';
 $imageOrderPath = __DIR__ . '/../../storage/data/image-orders.json';
 
 $galleryManager = new GalleryManager();
 
 if ($ajaxAction) {
-    handleSingleWorksAjax($ajaxAction, $configPath, $imagesRoot, $trashRoot, $imageOrderPath);
+    handleDraftsAjax($ajaxAction, $configPath, $imagesRoot, $trashRoot, $imageOrderPath);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    handleSingleWorksFormSubmission($configPath, $imagesRoot, $trashRoot);
-    header('Location: ' . ($_SERVER['REQUEST_URI'] ?? './single-works.php'));
+    handleDraftsFormSubmission($configPath, $imagesRoot, $trashRoot);
+    header('Location: ' . ($_SERVER['REQUEST_URI'] ?? './drafts.php'));
     exit;
 }
 
-$currentConfig = loadSingleWorksConfig($configPath);
-$categories = $galleryManager->getGalleryCategories('single-works');
+$currentConfig = loadDraftsConfig($configPath);
+$categories = $galleryManager->getGalleryCategories('drafts');
 $orderedCategories = reorderCategories($categories, $currentConfig['custom_order'] ?? []);
 
 $categoryData = [];
@@ -57,19 +57,19 @@ foreach ($orderedCategories as $index => $category) {
     ];
 }
 
-$flashMessage = $_SESSION['single_works_flash'] ?? null;
-unset($_SESSION['single_works_flash']);
+$flashMessage = $_SESSION['drafts_flash'] ?? null;
+unset($_SESSION['drafts_flash']);
 
-$page_title = '🛠️ Single-Works 管理';
-$page_subtitle = '管理 Single-Works 页面分组与图片';
-$_GET['page'] = 'single-works';
+$page_title = '🛠️ Drafts 管理';
+$page_subtitle = '管理 Drafts 页面分组与图片';
+$_GET['page'] = 'drafts';
 
 // 控制器逻辑完成，返回给 AdminIndexController 渲染视图
 
 /**
  * 处理表单提交
  */
-function handleSingleWorksFormSubmission(string $configPath, string $imagesRoot, string $trashRoot): void
+function handleDraftsFormSubmission(string $configPath, string $imagesRoot, string $trashRoot): void
 {
     try {
         $deleted = array_filter(array_map('trim', explode(',', $_POST['deleted_categories'] ?? '')));
@@ -92,20 +92,20 @@ function handleSingleWorksFormSubmission(string $configPath, string $imagesRoot,
             $config['custom_order'] = array_values(array_filter(array_map('trim', explode(',', $_POST['category_order']))));
         }
 
-        if (saveSingleWorksConfig($configPath, $config)) {
-            $_SESSION['single_works_flash'] = ['type' => 'success', 'text' => '配置保存成功！'];
+        if (saveDraftsConfig($configPath, $config)) {
+            $_SESSION['drafts_flash'] = ['type' => 'success', 'text' => '配置保存成功！'];
         } else {
             throw new RuntimeException('配置保存失败，请检查文件权限');
         }
     } catch (Throwable $e) {
-        $_SESSION['single_works_flash'] = ['type' => 'error', 'text' => '保存失败：' . $e->getMessage()];
+        $_SESSION['drafts_flash'] = ['type' => 'error', 'text' => '保存失败：' . $e->getMessage()];
     }
 }
 
 /**
  * 处理 AJAX 请求
  */
-function handleSingleWorksAjax(string $action, string $configPath, string $imagesRoot, string $trashRoot, string $imageOrderPath): void
+function handleDraftsAjax(string $action, string $configPath, string $imagesRoot, string $trashRoot, string $imageOrderPath): void
 {
     switch ($action) {
         case 'thumbnails':
@@ -162,7 +162,7 @@ function handleSingleWorksAjax(string $action, string $configPath, string $image
     }
 }
 
-function loadSingleWorksConfig(string $configPath): array
+function loadDraftsConfig(string $configPath): array
 {
     if (file_exists($configPath)) {
         $json = file_get_contents($configPath);
@@ -181,7 +181,7 @@ function loadSingleWorksConfig(string $configPath): array
     ];
 }
 
-function saveSingleWorksConfig(string $configPath, array $config): bool
+function saveDraftsConfig(string $configPath, array $config): bool
 {
     $json = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     return (bool) file_put_contents($configPath, $json, LOCK_EX);
@@ -279,12 +279,12 @@ function outputThumbnails(string $imagesRoot, string $imageOrderPath): void
             $encodedFile = rawurlencode($file);
 
             $thumbUrl = file_exists($thumbPath)
-                ? "/assets/images/single-works/{$encodedCategory}/thumbs/{$encodedFile}"
-                : "/assets/images/single-works/{$encodedCategory}/{$encodedFile}";
+                ? "/assets/images/Drafts/{$encodedCategory}/thumbs/{$encodedFile}"
+                : "/assets/images/Drafts/{$encodedCategory}/{$encodedFile}";
 
             $images[] = [
                 'name' => $file,
-                'path' => "/assets/images/single-works/{$encodedCategory}/{$encodedFile}",
+                'path' => "/assets/images/Drafts/{$encodedCategory}/{$encodedFile}",
                 'thumb_path' => $thumbUrl,
                 'size' => filesize($filePath),
                 'modified' => filemtime($filePath),
@@ -479,7 +479,7 @@ function createCategory(string $configPath, string $imagesRoot): void
             }
         }
 
-        $config = loadSingleWorksConfig($configPath);
+        $config = loadDraftsConfig($configPath);
         if ($position === 'first') {
             array_unshift($config['custom_order'], $category);
         } else {
@@ -491,7 +491,7 @@ function createCategory(string $configPath, string $imagesRoot): void
             $config['descriptions'][$category] = $description;
         }
 
-        if (!saveSingleWorksConfig($configPath, $config)) {
+        if (!saveDraftsConfig($configPath, $config)) {
             throw new RuntimeException('保存配置失败');
         }
 
@@ -674,7 +674,7 @@ function getCategoryThumbnailInfo($category, $dirPath)
     ];
 
     // 检查是否有自定义缩略图（在config中保存的）
-    $configPath = __DIR__ . '/../../Config/single_works_config.php';
+    $configPath = __DIR__ . '/../../Config/drafts_config.php';
     if (file_exists($configPath)) {
         $config = require $configPath;
         if (isset($config['category_thumbnails'][$category])) {
@@ -699,7 +699,7 @@ function getCategoryThumbnailInfo($category, $dirPath)
                     if (file_exists($thumbnailServicePath)) {
                         require_once $thumbnailServicePath;
                         if (class_exists('ThumbnailService')) {
-                            ThumbnailService::generate($images[0], 'single-works');
+                            ThumbnailService::generate($images[0], 'Drafts');
                         }
                     }
                 } catch (Throwable $e) {
@@ -708,10 +708,10 @@ function getCategoryThumbnailInfo($category, $dirPath)
             }
 
             if (file_exists($thumbPath)) {
-                $result['first_image_thumb'] = '/assets/images/single-works/' . $category . '/thumbs/' . $firstImage;
+                $result['first_image_thumb'] = '/assets/images/Drafts/' . $category . '/thumbs/' . $firstImage;
             } else {
                 // 如果缩略图依然不存在，使用原图
-                $result['first_image_thumb'] = '/assets/images/single-works/' . $category . '/' . $firstImage;
+                $result['first_image_thumb'] = '/assets/images/Drafts/' . $category . '/' . $firstImage;
             }
         }
     }
@@ -756,7 +756,7 @@ function setAsThumbnail($imagesRoot, $configPath)
 
     // 保存到配置文件
     $config = [];
-    $configFile = __DIR__ . '/../../app/Config/single_works_config.php';
+    $configFile = __DIR__ . '/../../app/Config/drafts_config.php';
     if (file_exists($configFile)) {
         $config = require $configFile;
     }
@@ -765,7 +765,7 @@ function setAsThumbnail($imagesRoot, $configPath)
         $config['category_thumbnails'] = [];
     }
 
-    $thumbnailUrl = '/assets/images/single-works/' . $category . '/thumbs/' . $image;
+    $thumbnailUrl = '/assets/images/Drafts/' . $category . '/thumbs/' . $image;
     $config['category_thumbnails'][$category] = $thumbnailUrl;
 
     // 保存配置
@@ -849,12 +849,12 @@ function uploadCategoryThumbnail(string $imagesRoot): void
             }
         }
 
-        $publicUrl = '/assets/images/single-works/' . $category . '/thumbs/' . $filename;
+        $publicUrl = '/assets/images/Drafts/' . $category . '/thumbs/' . $filename;
 
         $debugInfo['thumbnail_saved_to'] = $targetPath;
         $debugInfo['public_url'] = $publicUrl;
 
-        $configFile = __DIR__ . '/../../Config/single_works_config.php';
+        $configFile = __DIR__ . '/../../Config/drafts_config.php';
         $debugInfo['config_file'] = $configFile;
         $debugInfo['config_file_exists'] = file_exists($configFile) ? 'yes' : 'no';
         $debugInfo['config_file_writable'] = is_writable($configFile) ? 'yes' : 'no';
@@ -939,7 +939,7 @@ function deleteThumbnail($imagesRoot, $configPath)
     }
 
     // 从配置文件中删除
-    $configFile = __DIR__ . '/../../app/Config/single_works_config.php';
+    $configFile = __DIR__ . '/../../app/Config/drafts_config.php';
     $config = [];
     if (file_exists($configFile)) {
         $config = require $configFile;
@@ -962,7 +962,7 @@ function deleteThumbnail($imagesRoot, $configPath)
             $firstImage = basename($images[0]);
             $thumbPath = $dirPath . '/thumbs/' . $firstImage;
             if (file_exists($thumbPath)) {
-                $newThumbnailUrl = '/assets/images/single-works/' . $category . '/thumbs/' . $firstImage;
+                $newThumbnailUrl = '/assets/images/Drafts/' . $category . '/thumbs/' . $firstImage;
             }
         }
     }
@@ -1092,7 +1092,7 @@ function saveCategoryUpdate($configPath, $imagesRoot)
     }
 
     try {
-        $config = loadSingleWorksConfig($configPath);
+        $config = loadDraftsConfig($configPath);
 
         // 更新显示名称和描述
         if ($displayName) {
@@ -1107,7 +1107,7 @@ function saveCategoryUpdate($configPath, $imagesRoot)
             $config['custom_order'] = explode(',', $categoryOrder);
         }
 
-        if (saveSingleWorksConfig($configPath, $config)) {
+        if (saveDraftsConfig($configPath, $config)) {
             // 获取更新后的缩略图信息
             $dirPath = $imagesRoot . '/' . $category;
             $thumbnailInfo = getCategoryThumbnailInfo($category, $dirPath);
@@ -1154,7 +1154,7 @@ function deleteCategoryAndFiles($configPath, $imagesRoot, $trashRoot)
         $trashTarget = $trashRoot . '/' . $category . '_deleted_' . date('Y-m-d_H-i-s');
         if (rename($categoryDir, $trashTarget)) {
             // 从配置中删除
-            $config = loadSingleWorksConfig($configPath);
+            $config = loadDraftsConfig($configPath);
 
             // 从custom_order中删除
             if (isset($config['custom_order'])) {
@@ -1172,7 +1172,7 @@ function deleteCategoryAndFiles($configPath, $imagesRoot, $trashRoot)
             }
 
             // 删除缩略图配置
-            $thumbnailConfigFile = __DIR__ . '/../../app/Config/single_works_config.php';
+            $thumbnailConfigFile = __DIR__ . '/../../app/Config/drafts_config.php';
             if (file_exists($thumbnailConfigFile)) {
                 $thumbnailConfig = require $thumbnailConfigFile;
                 if (isset($thumbnailConfig['category_thumbnails'][$category])) {
@@ -1182,7 +1182,7 @@ function deleteCategoryAndFiles($configPath, $imagesRoot, $trashRoot)
                 }
             }
 
-            if (saveSingleWorksConfig($configPath, $config)) {
+            if (saveDraftsConfig($configPath, $config)) {
                 respondJson([
                     'success' => true,
                     'message' => '分组已删除并移至回收站'
@@ -1206,7 +1206,7 @@ function loadImageOrderConfig(string $imageOrderPath): array
 {
     if (!file_exists($imageOrderPath)) {
         return [
-            '_comment' => 'Single-Works 图片排序配置文件',
+            '_comment' => 'Drafts 图片排序配置文件',
             '_generated' => date('c'),
             'categories' => []
         ];
@@ -1217,15 +1217,15 @@ function loadImageOrderConfig(string $imageOrderPath): array
 
     if (!is_array($config)) {
         return [
-            '_comment' => 'Single-Works 图片排序配置文件',
+            '_comment' => 'Drafts 图片排序配置文件',
             '_generated' => date('c'),
             'categories' => []
         ];
     }
 
-    // 从新的合并结构中提取single-works模块的数据
-    if (isset($config['modules']['single-works'])) {
-        return $config['modules']['single-works'];
+    // 从新的合并结构中提取Drafts模块的数据
+    if (isset($config['modules']['Drafts'])) {
+        return $config['modules']['Drafts'];
     }
 
     // 向后兼容：如果没有modules结构，直接返回旧格式
@@ -1256,8 +1256,8 @@ function saveImageOrderConfig(string $imageOrderPath, array $config): bool
         $fullConfig['modules'] = [];
     }
 
-    // 更新single-works模块的配置
-    $fullConfig['modules']['single-works'] = $config;
+    // 更新Drafts模块的配置
+    $fullConfig['modules']['Drafts'] = $config;
     $fullConfig['_generated'] = date('c');
 
     $content = json_encode($fullConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
