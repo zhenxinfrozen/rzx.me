@@ -7,7 +7,7 @@ return [
     'tagline' => '颓废动画人',
     'site_description' => '颓废动画人的个人网站，涂鸦和作品练习',
     'site_icon' => '/assets/images/Avatar100X100+1.png',
-    'primary_color' => '#dfb84e',
+    'primary_color' => '#a94747',
     'header_bg' => 'rgba(255,255,255,0.5)',
     'brand_color' => '#58ee44',
     'nav_text_color' => '#696969',
